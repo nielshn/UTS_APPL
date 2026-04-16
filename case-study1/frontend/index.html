@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediTrack - Healthcare Microservices Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <!-- Inline SVG favicon to avoid 404 when serving static files with python -m http.server -->
+  <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="%232563eb"/><text x="12" y="16" font-size="12" fill="white" text-anchor="middle" font-family="Inter, Arial, sans-serif">M</text></svg>'>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M5 12h14M12 5l-7 7 7 7M12 5l7 7-7 7"/></svg>
+        MediTrack
+      </div>
+      <div style="display: flex; gap: 1rem; align-items: center;">
+        <span class="status-badge"><span class="status-dot"></span> Microservices Active</span>
+        <button class="btn btn-outline btn-sm" onclick="refreshAll()">🔄 Refresh Data</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <ul class="nav-tabs">
+      <li><button class="nav-tab active" data-tab="users">👥 Users</button></li>
+      <li><button class="nav-tab" data-tab="appointments">📅 Appointments</button></li>
+      <li><button class="nav-tab" data-tab="records">📋 Medical Records</button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- USERS TAB -->
+    <section id="users" class="tab-content active">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">➕ Add New User</span>
+          </div>
+          <form id="user-form">
+            <div class="form-group">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-input" name="name" required placeholder="Dr. John Doe">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" name="email" required placeholder="john@meditrack.id">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input type="password" class="form-input" name="password" required minlength="8" placeholder="••••••••">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Role</label>
+              <select class="form-select" name="role">
+                <option value="patient">Patient</option>
+                <option value="doctor" selected>Doctor</option>
+                <option value="pharmacist">Pharmacist</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Create User</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📋 User List</span>
+            <span id="user-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+                <thead>
+                    <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Actions</th></tr>
+                </thead>
+                <tbody id="users-list"></tbody>
+            </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- APPOINTMENTS TAB -->
+    <section id="appointments" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">➕ Book Appointment</span></div>
+          <form id="appointment-form">
+            <div class="form-group">
+              <label class="form-label">Patient ID</label>
+              <input type="number" class="form-input" name="patient_id" required min="1" placeholder="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Doctor ID</label>
+              <input type="number" class="form-input" name="doctor_id" required min="1" placeholder="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Scheduled Time</label>
+              <input type="datetime-local" class="form-input" name="scheduled_at" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <textarea class="form-textarea" name="notes" placeholder="Optional notes..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Book Appointment</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📅 Appointment Schedule</span>
+            <span id="appt-count" class="card-badge badge-scheduled">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Scheduled</th><th>Status</th><th>Notes</th><th>Actions</th></tr>
+              </thead>
+              <tbody id="appointments-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MEDICAL RECORDS TAB -->
+    <section id="records" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">➕ Add Medical Record</span></div>
+          <form id="record-form">
+            <div class="form-group">
+              <label class="form-label">Patient ID</label>
+              <input type="number" class="form-input" name="patient_id" required min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Doctor ID</label>
+              <input type="number" class="form-input" name="doctor_id" required min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Diagnosis</label>
+              <textarea class="form-textarea" name="diagnosis" required placeholder="Diagnosis details..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Prescription</label>
+              <textarea class="form-textarea" name="prescription" placeholder="Medication instructions..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Lab Results (Optional)</label>
+              <textarea class="form-textarea" name="lab_results" placeholder="Lab test results..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Record</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📋 Medical Records</span>
+            <span id="record-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th>Prescription</th><th>Created</th></tr>
+              </thead>
+              <tbody id="records-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== MODAL DIALOGS ==================== -->
+
+<!-- User Edit Modal -->
+<div id="user-modal" class="modal" style="display:none;">
+  <div class="modal-overlay" onclick="closeModal('user-modal')"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>✏️ Edit User</h3>
+      <button class="modal-close" onclick="closeModal('user-modal')">&times;</button>
+    </div>
+    <form id="user-edit-form">
+      <input type="hidden" id="edit-user-id">
+      <div class="form-group">
+        <label class="form-label">Name</label>
+        <input type="text" class="form-input" id="edit-user-name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input type="email" class="form-input" id="edit-user-email" readonly style="background:#f1f5f9;cursor:not-allowed;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Role</label>
+        <select class="form-select" id="edit-user-role">
+          <option value="patient">Patient</option>
+          <option value="doctor">Doctor</option>
+          <option value="pharmacist">Pharmacist</option>
+          <option value="admin">Admin</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('user-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Appointment Edit Modal -->
+<div id="appointment-modal" class="modal" style="display:none;">
+  <div class="modal-overlay" onclick="closeModal('appointment-modal')"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>✏️ Edit Appointment</h3>
+      <button class="modal-close" onclick="closeModal('appointment-modal')">&times;</button>
+    </div>
+    <form id="appointment-edit-form">
+      <input type="hidden" id="edit-appt-id">
+      <div class="form-group">
+        <label class="form-label">Status</label>
+        <select class="form-select" id="edit-appt-status" required>
+          <option value="scheduled">Scheduled</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="cancelled">Cancelled</option>
+          <option value="completed">Completed</option>
+          <option value="no_show">No Show</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Scheduled Time</label>
+        <input type="datetime-local" class="form-input" id="edit-appt-time" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Notes</label>
+        <textarea class="form-textarea" id="edit-appt-notes" placeholder="Optional notes..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('appointment-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Update Appointment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Medical Record Edit Modal -->
+<div id="record-modal" class="modal" style="display:none;">
+  <div class="modal-overlay" onclick="closeModal('record-modal')"></div>
+  <div class="modal-content">
+    <div class="modal-header">
+      <h3>✏️ Edit Medical Record</h3>
+      <button class="modal-close" onclick="closeModal('record-modal')">&times;</button>
+    </div>
+    <form id="record-edit-form">
+      <input type="hidden" id="edit-record-id">
+      <div class="form-group">
+        <label class="form-label">Diagnosis</label>
+        <textarea class="form-textarea" id="edit-record-diagnosis" required placeholder="Diagnosis details..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Prescription</label>
+        <textarea class="form-textarea" id="edit-record-prescription" placeholder="Medication instructions..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Lab Results</label>
+        <textarea class="form-textarea" id="edit-record-lab" placeholder="Lab test results..."></textarea>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-outline" onclick="closeModal('record-modal')">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+  </main>
+
+  
+
+ <script src="js/script.js"></script>
+</body>
+</html>
