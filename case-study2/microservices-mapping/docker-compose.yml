@@ -1,26 +1,75 @@
-version: "3.8"
+# docker-compose.yml (Case Study 2 - Microservices Mapping)
 services:
   user-service:
-    build: ./user-service
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
     container_name: meditrack-user
     ports: [ "8001:8000" ]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_user.db
+    networks: [ meditrack-net ]
 
   appointment-service:
-    build: ./appointment-service
+    build:
+      context: ./appointment-service
+      dockerfile: Dockerfile
     container_name: meditrack-appointment
     ports: [ "8002:8000" ]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_appointment.db
-      - USER_SERVICE_URL=http://user-service:8000 # ✅ Internal Docker networking
-    depends_on: [ "user-service" ]
+      - USER_SERVICE_URL=http://user-service:8000
+    depends_on: [ user-service ]
+    networks: [ meditrack-net ]
 
   ehr-service:
-    build: ./ehr-service
+    build:
+      context: ./ehr-service
+      dockerfile: Dockerfile
     container_name: meditrack-ehr
     ports: [ "8003:8000" ]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_ehr.db
       - USER_SERVICE_URL=http://user-service:8000
-    depends_on: [ "user-service" ]
+    depends_on: [ user-service ]
+    networks: [ meditrack-net ]
+
+  pharmacy-service:
+    build:
+      context: ./pharmacy-service
+      dockerfile: Dockerfile
+    container_name: meditrack-pharmacy
+    ports: [ "8004:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_pharmacy.db
+      - USER_SERVICE_URL=http://user-service:8000
+    depends_on: [ user-service ]
+    networks: [ meditrack-net ]
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    container_name: meditrack-payment
+    ports: [ "8005:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_payment.db
+      - USER_SERVICE_URL=http://user-service:8000
+      - APPOINTMENT_SERVICE_URL=http://appointment-service:8000
+    depends_on: [ user-service, appointment-service ]
+    networks: [ meditrack-net ]
+
+  analytics-service:
+    build:
+      context: ./analytics-service
+      dockerfile: Dockerfile
+    container_name: meditrack-analytics
+    ports: [ "8006:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_analytics.db
+    depends_on: [ user-service, appointment-service, ehr-service, pharmacy-service, payment-service ]
+    networks: [ meditrack-net ]
+
+networks:
+  meditrack-net:
+    driver: bridge
