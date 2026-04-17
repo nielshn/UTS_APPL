@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MediTrack - Healthcare Microservices Platform</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" href='data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect width="24" height="24" rx="4" fill="%232563eb"/><text x="12" y="16" font-size="12" fill="white" text-anchor="middle" font-family="Inter, Arial, sans-serif">M</text></svg>'>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-content">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M5 12h14M12 5l-7 7 7 7M12 5l7 7-7 7"/></svg>
+        MediTrack <span class="version">Microservices v2.0</span>
+      </div>
+      <div class="header-actions">
+        <span class="status-badge"><span class="status-dot"></span> All Services Active</span>
+        <button class="btn btn-outline btn-sm" onclick="refreshAll()">🔄 Refresh</button>
+      </div>
+    </div>
+  </header>
+
+  <nav>
+    <ul class="nav-tabs">
+      <li><button class="nav-tab active" data-tab="users">👥 Users</button></li>
+      <li><button class="nav-tab" data-tab="appointments">📅 Appointments</button></li>
+      <li><button class="nav-tab" data-tab="records">📋 EHR</button></li>
+      <li><button class="nav-tab" data-tab="pharmacy">💊 Pharmacy</button></li>
+      <li><button class="nav-tab" data-tab="payment">💳 Payment</button></li>
+      <li><button class="nav-tab" data-tab="analytics">📊 Analytics</button></li>
+    </ul>
+  </nav>
+
+  <main>
+    <!-- 👥 USERS TAB -->
+    <section id="users" class="tab-content active">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">➕ Add New User</span></div>
+          <form id="user-form">
+            <div class="form-group">
+              <label class="form-label">Name</label>
+              <input type="text" class="form-input" name="name" required placeholder="Dr. John Doe">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input type="email" class="form-input" name="email" required placeholder="john@meditrack.id">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Password</label>
+              <input type="password" class="form-input" name="password_hash" required minlength="8">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Role</label>
+              <select class="form-select" name="role">
+                <option value="patient">Patient</option>
+                <option value="doctor" selected>Doctor</option>
+                <option value="pharmacist">Pharmacist</option>
+                <option value="admin">Admin</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Create User</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📋 User List</span>
+            <span id="user-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Created</th><th>Actions</th></tr></thead>
+              <tbody id="users-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 📅 APPOINTMENTS TAB -->
+    <section id="appointments" class="tab-content">
+      <div class="grid">
+      <!-- 📅 APPOINTMENTS TAB - Updated Form -->
+<div class="card">
+  <div class="card-header"><span class="card-title">➕ Book Appointment</span></div>
+  <form id="appointment-form">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select class="form-select" name="patient_id" required id="patient-select">
+        <option value="">-- Select Patient --</option>
+        <!-- Populated by JS -->
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Doctor</label>
+      <select class="form-select" name="doctor_id" required id="doctor-select">
+        <option value="">-- Select Doctor --</option>
+        <!-- Populated by JS -->
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Scheduled Time</label>
+      <input type="datetime-local" class="form-input" name="scheduled_at" required>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Notes</label>
+      <textarea class="form-textarea" name="notes" placeholder="Optional notes..."></textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">Book Appointment</button>
+  </form>
+</div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📅 Appointment Schedule</span>
+            <span id="appt-count" class="card-badge badge-scheduled">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Scheduled</th><th>Status</th><th>Notes</th><th>Actions</th></tr></thead>
+              <tbody id="appointments-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 📋 EHR TAB -->
+    <section id="records" class="tab-content">
+      <div class="grid">
+        <div class="card">
+      <div class="card-header"><span class="card-title">➕ Add Medical Record</span></div>
+  <form id="record-form">
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select class="form-select" name="patient_id" required id="ehr-patient-select">
+        <option value="">-- Select Patient --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Doctor</label>
+      <select class="form-select" name="doctor_id" required id="ehr-doctor-select">
+        <option value="">-- Select Doctor --</option>
+      </select>
+    </div>
+            <div class="form-group">
+              <label class="form-label">Diagnosis</label>
+              <textarea class="form-textarea" name="diagnosis" required placeholder="Diagnosis details..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Prescription</label>
+              <textarea class="form-textarea" name="prescription" placeholder="Medication instructions..."></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Lab Results</label>
+              <textarea class="form-textarea" name="lab_results" placeholder="Lab test results..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Save Record</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 2;">
+          <div class="card-header">
+            <span class="card-title">📋 Medical Records</span>
+            <span id="record-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Diagnosis</th><th>Prescription</th><th>Created</th><th>Actions</th></tr></thead>
+              <tbody id="records-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 💊 PHARMACY TAB -->
+    <section id="pharmacy" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">➕ Add Drug</span></div>
+          <form id="drug-form">
+            <div class="form-group">
+              <label class="form-label">Drug Name</label>
+              <input type="text" class="form-input" name="name" required placeholder="Paracetamol 500mg">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea class="form-textarea" name="description" placeholder="Drug description..."></textarea>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Price (IDR)</label>
+                <input type="number" class="form-input" name="price" required min="0" step="100">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Stock</label>
+                <input type="number" class="form-input" name="stock" required min="0">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-checkbox">
+                <input type="checkbox" name="requires_prescription" checked> Requires Prescription
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Drug</button>
+          </form>
+        </div>
+     <div class="card">
+  <div class="card-header"><span class="card-title">📦 Create Prescription Order</span></div>
+  <form id="order-form">
+    <div class="form-group">
+      <label class="form-label">Medical Record</label>
+      <select class="form-select" name="record_id" required id="record-select">
+        <option value="">-- Select Record --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select class="form-select" name="patient_id" required id="order-patient-select">
+        <option value="">-- Select Patient --</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Drug</label>
+      <select class="form-select" name="drug_id" required id="drug-select">
+        <option value="">-- Select Drug --</option>
+      </select>
+    </div>
+            <div class="form-group">
+              <label class="form-label">Quantity</label>
+              <input type="number" class="form-input" name="quantity" required min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <textarea class="form-textarea" name="notes" placeholder="Usage instructions..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Order</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">💊 Drug Inventory</span>
+            <span id="drug-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Name</th><th>Price</th><th>Stock</th><th>Rx</th><th>Actions</th></tr></thead>
+              <tbody id="drugs-list"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">📦 Prescription Orders</span>
+            <span id="order-count" class="card-badge badge-scheduled">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Record</th><th>Patient</th><th>Drug</th><th>Qty</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="orders-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 💳 PAYMENT TAB -->
+    <section id="payment" class="tab-content">
+      <div class="grid">
+<div class="card">
+  <div class="card-header"><span class="card-title">💳 Create Transaction</span></div>
+  <form id="transaction-form">
+    <div class="form-group">
+      <label class="form-label">Appointment</label>
+      <select class="form-select" name="appointment_id" required id="appt-select">
+        <option value="">-- Select Appointment --</option>
+        <!-- Populated from appointment-service -->
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Patient</label>
+      <select class="form-select" name="patient_id" required id="txn-patient-select">
+        <option value="">-- Select Patient --</option>
+      </select>
+    </div>
+            <div class="form-group">
+              <label class="form-label">Amount (IDR)</label>
+              <input type="number" class="form-input" name="amount" required min="0" step="1000">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Payment Method</label>
+              <select class="form-select" name="payment_method">
+                <option value="card">Credit/Debit Card</option>
+                <option value="bank_transfer">Bank Transfer</option>
+                <option value="e_wallet">E-Wallet</option>
+                <option value="insurance">Insurance (BPJS)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Notes</label>
+              <textarea class="form-textarea" name="notes" placeholder="Transaction notes..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Transaction</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">🧾 Create Invoice</span></div>
+          <form id="invoice-form">
+            <div class="form-group">
+              <label class="form-label">Transaction ID</label>
+              <input type="number" class="form-input" name="transaction_id" required min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Items (JSON)</label>
+              <textarea class="form-textarea" name="items" required placeholder='[{"item":"Consultation","qty":1,"price":150000}]'></textarea>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Total Amount</label>
+              <input type="number" class="form-input" name="total_amount" required min="0">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Due Days</label>
+              <input type="number" class="form-input" name="due_days" value="7" min="1" max="30">
+            </div>
+            <button type="submit" class="btn btn-primary">Generate Invoice</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">💳 Transactions</span>
+            <span id="txn-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Appt</th><th>Patient</th><th>Amount</th><th>Method</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="transactions-list"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">🧾 Invoices & Claims</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>Invoice #</th><th>Txn ID</th><th>Amount</th><th>Due</th><th>Paid</th><th>Claim Ref</th></tr></thead>
+              <tbody id="invoices-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 📊 ANALYTICS TAB -->
+    <section id="analytics" class="tab-content">
+      <div class="grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">📈 Ingest Metric</span></div>
+          <form id="metric-form">
+            <div class="form-group">
+              <label class="form-label">Metric Name</label>
+              <input type="text" class="form-input" name="metric_name" required placeholder="appointments.booked">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Metric Value</label>
+              <input type="number" class="form-input" name="metric_value" required min="0" step="0.01">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Dimension</label>
+                <input type="text" class="form-input" name="dimension" placeholder="doctor_id">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Dimension Value</label>
+                <input type="text" class="form-input" name="dimension_value" placeholder="1">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Extra Metadata (JSON)</label>
+              <textarea class="form-textarea" name="extra_metadata" placeholder='{"region":"jakarta"}'></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Ingest Metric</button>
+          </form>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">🔍 Dashboard Query</span></div>
+          <form id="query-form">
+            <div class="form-group">
+              <label class="form-label">Metric Name</label>
+              <input type="text" class="form-input" name="metric_name" value="appointments.booked">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input type="date" class="form-input" name="start_date" id="query-start">
+              </div>
+              <div class="form-group">
+                <label class="form-label">End Date</label>
+                <input type="date" class="form-input" name="end_date" id="query-end">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Aggregation</label>
+              <select class="form-select" name="aggregation">
+                <option value="sum">SUM</option>
+                <option value="avg">AVG</option>
+                <option value="count">COUNT</option>
+                <option value="min">MIN</option>
+                <option value="max">MAX</option>
+              </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Run Query</button>
+          </form>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">📊 Query Results</span>
+          </div>
+          <div id="query-results" class="query-results">
+            <p class="empty-state">Run a query to see results</p>
+          </div>
+        </div>
+        <div class="card" style="grid-column: span 3;">
+          <div class="card-header">
+            <span class="card-title">📋 Recent Metrics</span>
+            <span id="metric-count" class="card-badge badge-doctor">Loading...</span>
+          </div>
+          <div class="table-container">
+            <table>
+              <thead><tr><th>ID</th><th>Metric</th><th>Value</th><th>Dimension</th><th>Timestamp</th></tr></thead>
+              <tbody id="metrics-list"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL DIALOGS ==================== -->
+  
+  <!-- User Edit Modal -->
+  <div id="user-modal" class="modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeModal('user-modal')"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✏️ Edit User</h3>
+        <button class="modal-close" onclick="closeModal('user-modal')">&times;</button>
+      </div>
+      <form id="user-edit-form">
+        <input type="hidden" id="edit-user-id">
+        <div class="form-group">
+          <label class="form-label">Name</label>
+          <input type="text" class="form-input" id="edit-user-name" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-input" id="edit-user-email" readonly style="background:#f1f5f9;">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Role</label>
+          <select class="form-select" id="edit-user-role">
+            <option value="patient">Patient</option>
+            <option value="doctor">Doctor</option>
+            <option value="pharmacist">Pharmacist</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('user-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Appointment Edit Modal -->
+  <div id="appointment-modal" class="modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeModal('appointment-modal')"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>✏️ Edit Appointment</h3>
+        <button class="modal-close" onclick="closeModal('appointment-modal')">&times;</button>
+      </div>
+      <form id="appointment-edit-form">
+        <input type="hidden" id="edit-appt-id">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="edit-appt-status">
+            <option value="scheduled">Scheduled</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="completed">Completed</option>
+            <option value="no_show">No Show</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Scheduled Time</label>
+          <input type="datetime-local" class="form-input" id="edit-appt-time">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Notes</label>
+          <textarea class="form-textarea" id="edit-appt-notes"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('appointment-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Drug Stock Update Modal -->
+  <div id="stock-modal" class="modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeModal('stock-modal')"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>📦 Update Stock</h3>
+        <button class="modal-close" onclick="closeModal('stock-modal')">&times;</button>
+      </div>
+      <form id="stock-form">
+        <input type="hidden" id="edit-drug-id">
+        <div class="form-group">
+          <label class="form-label">Drug</label>
+          <input type="text" class="form-input" id="edit-drug-name" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Current Stock</label>
+          <input type="number" class="form-input" id="current-stock" readonly>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Adjust Quantity (+/-)</label>
+          <input type="number" class="form-input" id="stock-adjust" required>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('stock-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Stock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transaction Status Modal -->
+  <div id="txn-status-modal" class="modal" style="display:none;">
+    <div class="modal-overlay" onclick="closeModal('txn-status-modal')"></div>
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3>💳 Update Transaction Status</h3>
+        <button class="modal-close" onclick="closeModal('txn-status-modal')">&times;</button>
+      </div>
+      <form id="txn-status-form">
+        <input type="hidden" id="edit-txn-id">
+        <div class="form-group">
+          <label class="form-label">Status</label>
+          <select class="form-select" id="edit-txn-status">
+            <option value="pending">Pending</option>
+            <option value="paid">Paid</option>
+            <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+            <option value="claimed">Claimed</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">External Reference</label>
+          <input type="text" class="form-input" id="edit-txn-external" placeholder="TXN-xxxxx">
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn btn-outline" onclick="closeModal('txn-status-modal')">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST CONTAINER ==================== -->
+  <div id="toast-container"></div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

@@ -2,6 +2,7 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 from typing import List, Optional
+from fastapi.middleware.cors import CORSMiddleware  # ✅ Tambah import ini
 from database import Base, engine, get_db
 from models import MedicalRecord
 from schemas import EHRCreate, EHRUpdate, EHRResponse
@@ -9,6 +10,21 @@ from client import validate_user
 
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="MediTrack EHR Service (Transformed)")
+
+# ✅ CORS CONFIGURATION - Tambah ini setelah app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8080",  # Frontend port (sesuaikan)
+        "http://localhost:8090",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8090",
+        "*",  # ⚠️ Hapus di production! Hanya untuk development
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],  # GET, POST, PUT, PATCH, DELETE
+    allow_headers=["*"],  # Content-Type, Authorization, dll
+)
 
 
 @app.post("/api/v1/records/", response_model=EHRResponse, status_code=201)

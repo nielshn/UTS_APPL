@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 import uuid
 import json
 from database import Base, engine, get_db
+from fastapi.middleware.cors import CORSMiddleware  # ✅ Tambah import ini
 from models import Transaction, Invoice, PaymentStatus, PaymentMethod
 from schemas import (
     TransactionCreate, TransactionResponse,
@@ -17,6 +18,21 @@ from schemas import (
 Base.metadata.create_all(bind=engine)
 app = FastAPI(title="MediTrack Payment Service")
 
+
+# ✅ CORS CONFIGURATION - Tambah ini setelah app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8080",  # Frontend port (sesuaikan)
+        "http://localhost:8090",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8090",
+        "*",  # ⚠️ Hapus di production! Hanya untuk development
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],  # GET, POST, PUT, PATCH, DELETE
+    allow_headers=["*"],  # Content-Type, Authorization, dll
+)
 # ========== TRANSACTIONS ==========
 
 

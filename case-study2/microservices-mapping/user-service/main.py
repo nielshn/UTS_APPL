@@ -2,12 +2,29 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 from typing import List
+from fastapi.middleware.cors import CORSMiddleware  # ✅ Tambah import ini
 from database import Base, engine, get_db
 from models import User
 from schemas import UserCreate, UserUpdate, UserResponse
 
 Base.metadata.create_all(bind=engine)
-app = FastAPI(title="MediTrack User Service (Transformed)")
+
+app = FastAPI(title="MediTrack User Service")
+
+# ✅ CORS CONFIGURATION - Tambah ini setelah app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8080",  # Frontend port (sesuaikan)
+        "http://localhost:8090",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8090",
+        "*",  # ⚠️ Hapus di production! Hanya untuk development
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],  # GET, POST, PUT, PATCH, DELETE
+    allow_headers=["*"],  # Content-Type, Authorization, dll
+)
 
 
 @app.post("/api/v1/users/", response_model=UserResponse, status_code=201)

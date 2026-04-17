@@ -2,36 +2,47 @@
 Analytics Service Entrypoint: Metrics Collection + Dashboard Queries
 """
 from fastapi import FastAPI, HTTPException, Depends, Query
+from fastapi.middleware.cors import CORSMiddleware  # ✅ Tambah import ini
 from sqlalchemy.orm import Session
 from sqlalchemy import func
 from typing import List, Optional, Dict, Any
 from datetime import datetime, timedelta
-import json
 
-# ✅ FIXED: Gunakan RELATIVE import (bukan 'from app.xxx')
+# ✅ Relative imports
 from .database import Base, engine, get_db
 from .models import Metric, AggregateReport
 from .schemas import MetricCreate, MetricResponse, DashboardQuery, DashboardResponse
 
-# Initialize tables (development only)
 Base.metadata.create_all(bind=engine)
-
 app = FastAPI(title="MediTrack Analytics Service")
+
+# ✅ CORS CONFIGURATION - Tambah ini setelah app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:8080",  # Frontend port (sesuaikan)
+        "http://localhost:8090",
+        "http://127.0.0.1:8080",
+        "http://127.0.0.1:8090",
+        "*",  # ⚠️ Hapus di production! Hanya untuk development
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],  # GET, POST, PUT, PATCH, DELETE
+    allow_headers=["*"],  # Content-Type, Authorization, dll
+)
 
 # ========== METRICS INGESTION ==========
 
 
 @app.post("/api/v1/metrics/", response_model=MetricResponse, status_code=201)
 def ingest_metric(data: MetricCreate, db: Session = Depends(get_db)):
-    # Convert metadata dict to JSON string for storage
-    metadata_json = json.dumps(data.metadata) if data.metadata else None
-
+    # ✅ FIXED: Langsung assign dict, SQLAlchemy JSON type handle serialization
     metric = Metric(
         metric_name=data.metric_name,
         metric_value=data.metric_value,
         dimension=data.dimension,
         dimension_value=data.dimension_value,
-        metadata=metadata_json
+        extra_metadata=data.extra_metadata  # ✅ Dict, bukan JSON string
     )
     db.add(metric)
     db.commit()
@@ -58,7 +69,6 @@ def list_metrics(metric_name: Optional[str] = None,
 
 @app.post("/api/v1/dashboard/query", response_model=DashboardResponse)
 def query_dashboard(data: DashboardQuery, db: Session = Depends(get_db)):
-    # Build aggregation function
     agg_func = {
         "sum": func.sum,
         "avg": func.avg,
@@ -67,19 +77,16 @@ def query_dashboard(data: DashboardQuery, db: Session = Depends(get_db)):
         "max": func.max
     }.get(data.aggregation, func.sum)
 
-    # Base query
     q = db.query(agg_func(Metric.metric_value).label("value"))
     q = q.filter(Metric.metric_name == data.metric_name)
     q = q.filter(Metric.timestamp >= data.start_date)
     q = q.filter(Metric.timestamp <= data.end_date)
 
-    # Optional dimension breakdown
     breakdown = None
     if data.dimension and data.dimension_value:
         q = q.filter(Metric.dimension == data.dimension)
         q = q.filter(Metric.dimension_value == data.dimension_value)
     elif data.dimension:
-        # Group by dimension_value for breakdown
         q = db.query(Metric.dimension_value, agg_func(
             Metric.metric_value).label("value"))
         q = q.filter(Metric.metric_name == data.metric_name)
@@ -108,7 +115,6 @@ def query_dashboard(data: DashboardQuery, db: Session = Depends(get_db)):
 @app.get("/api/v1/reports/appointments/daily", response_model=Dict[str, Any])
 def daily_appointment_report(date: datetime = Query(default_factory=datetime.utcnow),
                              db: Session = Depends(get_db)):
-    """Pre-built report: Daily appointment statistics"""
     start = date.replace(hour=0, minute=0, second=0, microsecond=0)
     end = start + timedelta(days=1)
 
@@ -119,23 +125,17 @@ def daily_appointment_report(date: datetime = Query(default_factory=datetime.utc
         Metric.timestamp < end
     ).all()
 
-    report = {
+    return {
         "date": date.date().isoformat(),
         "metrics": {m.metric_name: m.metric_value for m in metrics},
         "generated_at": datetime.utcnow().isoformat()
     }
-    return report
-
-# ========== EVENT SUBSCRIPTION PLACEHOLDER ==========
 
 
 @app.post("/api/v1/events/subscribe")
 def subscribe_event(event_type: str, webhook_url: str):
-    """Placeholder for event-driven analytics (RabbitMQ/Kafka consumer)"""
     print(f"[EVENT] Subscribed to {event_type} -> {webhook_url}")
     return {"status": "subscribed", "event_type": event_type}
-
-# Health check endpoint
 
 
 @app.get("/health")

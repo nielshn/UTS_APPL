@@ -11,7 +11,7 @@ class MetricCreate(BaseModel):
     metric_value: float = Field(..., ge=0)
     dimension: Optional[str] = Field(None, max_length=100)
     dimension_value: Optional[str] = Field(None, max_length=100)
-    metadata: Optional[Dict[str, Any]] = None  # ✅ FIXED: Added colon
+    extra_metadata: Optional[Dict[str, Any]] = None  # ✅ Dict type
 
 
 class MetricResponse(BaseModel):
@@ -22,7 +22,8 @@ class MetricResponse(BaseModel):
     dimension: Optional[str]
     dimension_value: Optional[str]
     timestamp: datetime
-    metadata: Optional[Dict[str, Any]]  # ✅ FIXED: Added colon
+    # ✅ Dict type (match model)
+    extra_metadata: Optional[Dict[str, Any]] = None
 
 
 class DashboardQuery(BaseModel):
