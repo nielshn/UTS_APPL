@@ -1,0 +1,31 @@
+@startuml
+skinparam shadowing false
+
+' MONOLITH
+rectangle "Monolith Architecture" {
+  package "Single Deployable .jar/.py" {
+    [Web Controller] --> [Shared Service Layer]
+    [Shared Service Layer] --> [Shared Database]
+    note right of [Shared Service Layer]: Direct method calls\n@Autowired / import
+    note bottom of [Shared Database]: Single Schema\nTight Coupling
+  }
+}
+
+' MICROSERVICES
+rectangle "Microservices Architecture" {
+  [API Gateway] --> [User Service]
+  [API Gateway] --> [Appointment Service]
+  [API Gateway] --> [EHR Service]
+  
+  [User Service] --> [(user_db)]
+  [Appointment Service] --> [(appt_db)]
+  [EHR Service] --> [(ehr_db)]
+  
+  [Appointment Service] -. REST/HTTP .-> [User Service]
+  [Appointment Service] -. Event .-> [Message Queue]
+  [Message Queue] -. Async .-> [Analytics Service]
+  
+  note right of [API Gateway]: Routing, JWT Validation\nRate Limiting
+  note bottom of [Message Queue]: Loose Coupling\nEventual Consistency
+}
+@enduml

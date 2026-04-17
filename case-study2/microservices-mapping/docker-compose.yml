@@ -1,0 +1,26 @@
+version: "3.8"
+services:
+  user-service:
+    build: ./user-service
+    container_name: meditrack-user
+    ports: [ "8001:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_user.db
+
+  appointment-service:
+    build: ./appointment-service
+    container_name: meditrack-appointment
+    ports: [ "8002:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_appointment.db
+      - USER_SERVICE_URL=http://user-service:8000 # ✅ Internal Docker networking
+    depends_on: [ "user-service" ]
+
+  ehr-service:
+    build: ./ehr-service
+    container_name: meditrack-ehr
+    ports: [ "8003:8000" ]
+    environment:
+      - DATABASE_URL=sqlite:///./meditrack_ehr.db
+      - USER_SERVICE_URL=http://user-service:8000
+    depends_on: [ "user-service" ]
