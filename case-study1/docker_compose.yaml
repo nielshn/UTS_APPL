@@ -2,26 +2,26 @@ version: "3.8"
 services:
   user_service:
     build: ./user_service
-    ports: ["8001:8000"]
+    ports: ["8004:8000"]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_user.db
   appointment_service:
     build: ./appointment_service
-    ports: ["8002:8000"]
+    ports: ["8005:8000"]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_appointment.db
       - USER_SERVICE_URL=http://user_service:8000
     depends_on: [user_service]
   ehr_service:
     build: ./ehr_service
-    ports: ["8003:8000"]
+    ports: ["8006:8000"]
     environment:
       - DATABASE_URL=sqlite:///./meditrack_ehr.db
       - USER_SERVICE_URL=http://user-service:8000
     depends_on: [user-service]
   frontend:
     image: nginx:alpine
-    ports: ["8080:80"]
+    ports: ["8000:80"]
     volumes:
       - ./frontend:/usr/share/nginx/html
     depends_on: [user-service, appointment-service, ehr-service]
